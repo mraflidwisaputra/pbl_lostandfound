@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/notif_bell.dart';
 import 'ganti_password_page.dart';
-import 'login_page.dart';
+import '../services/auth_service.dart';
+import 'landing_page.dart';
 
 class ProfilPage extends StatefulWidget {
   const ProfilPage({super.key});
@@ -55,9 +57,11 @@ class _ProfilPageState extends State<ProfilPage> {
       ),
     );
     if (ya != true || !mounted) return;
+    await AuthService().logout();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(builder: (_) => const LandingPage()),
       (route) => false,
     );
   }
@@ -71,10 +75,15 @@ class _ProfilPageState extends State<ProfilPage> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(28, 40, 28, 24),
+                padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: NotifBell(),
+                    ),
+                    const SizedBox(height: 4),
                     Center(
                       child: Column(
                         children: [

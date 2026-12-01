@@ -4,6 +4,7 @@ import '../models/item_barang.dart';
 import '../services/auth_service.dart';
 import '../services/barang_service.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/notif_bell.dart';
 import '../widgets/detail_barang_dialog.dart';
 import '../widgets/foto_barang.dart';
 
@@ -49,7 +50,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   // tanpa filter: 4 terbaru; dengan filter: yang cocok kategori
                   final list = _tipe == null
                       ? semua.take(4).toList()
-                      : semua.where((e) => e.kategori == _tipe).take(6).toList();
+                      : semua
+                          .where((e) =>
+                              e.kategori == (_tipe == 'Ponsel' ? 'Elektronik' : _tipe)).take(6).toList();
                   return CustomScrollView(
                     slivers: [
                       SliverToBoxAdapter(child: _atas()),
@@ -112,9 +115,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _atas() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
       child: Column(
         children: [
+          const Align(
+            alignment: Alignment.centerRight,
+            child: NotifBell(),
+          ),
+          const SizedBox(height: 6),
           Image.asset('assets/images/logo.png',
               height: 118,
               errorBuilder: (_, __, ___) =>

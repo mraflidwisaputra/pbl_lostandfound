@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/barang_service.dart';
 import '../services/klaim_service.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/notif_bell.dart';
 import '../widgets/detail_barang_dialog.dart';
 import '../widgets/foto_barang.dart';
 
@@ -156,21 +157,29 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
         );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _navy.withOpacity(0.6)),
-        ),
-        child: Row(
-          children: [
-            item('LAPORAN', !_klaim, () => _gantiTab(false)),
-            item('KLAIM', _klaim, () => _gantiTab(true)),
-          ],
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: _navy.withOpacity(0.6)),
+              ),
+              child: Row(
+                children: [
+                  item('LAPORAN', !_klaim, () => _gantiTab(false)),
+                  item('KLAIM', _klaim, () => _gantiTab(true)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const NotifBell(),
+        ],
       ),
     );
   }

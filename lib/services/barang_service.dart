@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/item_barang.dart';
 import 'auth_service.dart';
+import 'notifikasi_service.dart';
 
 /// Koleksi Firestore: barang/{id}
 ///  nama, kategori ("Hilang"/"Temuan"), tipe, lokasi, detail,
@@ -40,6 +41,13 @@ class BarangService {
       'pemilikUid': user.uid,
       'pemilikNama': await AuthService().namaPengguna(),
     });
+
+    // notifikasi untuk diri sendiri: laporan sudah diterima
+    await NotifikasiService.buatUntukSaya(
+      jenis: 'laporan',
+      judul: 'Laporan ${kategori == 'Hilang' ? 'Kehilangan' : 'Penemuan'} Barang Anda Sudah Diterima',
+      isi: 'Menunggu Proses Verifikasi',
+    );
   }
 
   /// Daftar barang realtime (otomatis ter-update saat ada data baru).
@@ -102,12 +110,18 @@ class BarangService {
       tanggal: waktu,
       nama: m['nama'] ?? '-',
       waktu: _lalu(waktu),
-      kategori: m['tipe'] ?? '-',
+      kategori: _tipeBaku(m['tipe']),
       lokasi: m['lokasi'] ?? '-',
       deskripsi: m['detail'] ?? '',
       gambar: m['fotoBase64'] ?? '',
       pemosting: m['pemilikNama'] ?? 'Pengguna',
     );
+  }
+
+  /// Laporan lama bertipe "Ponsel" kini masuk kategori "Elektronik".
+  static String _tipeBaku(dynamic v) {
+    final t = (v ?? '-').toString();
+    return t == 'Ponsel' ? 'Elektronik' : t;
   }
 
   static String _lalu(DateTime t) {

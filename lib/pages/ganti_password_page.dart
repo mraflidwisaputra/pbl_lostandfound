@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/auth_service.dart';
 import '../widgets/wave_background.dart';
 import 'profil_page.dart';
 import 'sukses_page.dart';
@@ -19,6 +21,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
   final _konfC = TextEditingController();
   bool _sembunyi1 = true;
   bool _sembunyi2 = true;
+  bool _proses = false;
 
   @override
   void dispose() {
@@ -27,28 +30,88 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
     super.dispose();
   }
 
-  void _konfirmasi() {
-    final baru = _baruC.text;
-    String? error;
-    if (baru.length < 6) {
-      error = 'Password minimal 6 karakter';
-    } else if (baru != _konfC.text) {
-      error = 'Konfirmasi password tidak sama';
-    }
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
-    // TODO: kirim password baru ke server
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SuksesPage(
-          pesan: 'PASSWORD ANDA BERHASIL DIUBAH !',
-          tujuan: (_) => const ProfilPage(),
+  void _pesan(String t) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  /// Firebase meminta login ulang untuk operasi sensitif seperti ganti password.
+  /// Jika itu terjadi, tanyakan password saat ini.
+  Future<String?> _mintaPasswordLama() {
+    var lama = '';
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Verifikasi Password Saat Ini',
+            style: GoogleFonts.sourceSans3(
+                fontWeight: FontWeight.w800, color: _ink)),
+        content: TextField(
+          obscureText: true,
+          autofocus: true,
+          onChanged: (v) => lama = v,
+          onSubmitted: (_) => Navigator.pop(ctx, lama),
+          decoration: const InputDecoration(hintText: 'Password saat ini'),
         ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, lama),
+              child: const Text('Lanjut')),
+        ],
       ),
     );
+  }
+
+  Future<void> _konfirmasi() async {
+    if (_proses) return;
+    final baru = _baruC.text;
+    if (baru.length < 6) {
+      _pesan('Password minimal 6 karakter');
+      return;
+    }
+    if (baru != _konfC.text) {
+      _pesan('Konfirmasi password tidak sama');
+      return;
+    }
+
+    setState(() => _proses = true);
+    try {
+      try {
+        await AuthService().gantiPassword(baru);
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'requires-recent-login') rethrow;
+        final lama = await _mintaPasswordLama();
+        if (lama == null || lama.isEmpty) {
+          if (mounted) setState(() => _proses = false);
+          return;
+        }
+        await AuthService().gantiPassword(baru, passwordLama: lama);
+      }
+
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SuksesPage(
+            pesan: 'PASSWORD ANDA BERHASIL\nDIUBAH !',
+            tujuan: (_) => const ProfilPage(),
+          ),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _proses = false);
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        _pesan('Password saat ini salah');
+      } else {
+        _pesan(AuthService.pesanError(e));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _proses = false);
+      _pesan(AuthService.pesanError(e));
+    }
   }
 
   @override
@@ -68,7 +131,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                            color: _navy.withOpacity(0.35),
+                            color: _navy.withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 6)),
                       ],
@@ -79,9 +142,9 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                       children: [
                         Center(
                           child: Text('GANTI PASSWORD',
-                              style: GoogleFonts.poppins(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
+                              style: GoogleFonts.sourceSans3(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
                                   color: _ink)),
                         ),
                         const SizedBox(height: 30),
@@ -95,15 +158,23 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                         const SizedBox(height: 24),
                         Center(
                           child: ElevatedButton.icon(
-                            onPressed: _konfirmasi,
-                            icon: const Icon(Icons.send_outlined, size: 16),
-                            label: Text('Konfirmasi',
-                                style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600)),
+                            onPressed: _proses ? null : _konfirmasi,
+                            icon: _proses
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.send_outlined, size: 17),
+                            label: Text(_proses ? 'Memproses...' : 'Konfirmasi',
+                                style: GoogleFonts.sourceSans3(
+                                    fontSize: 16, fontWeight: FontWeight.w700)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _navy,
                               foregroundColor: Colors.white,
+                              disabledBackgroundColor:
+                                  _navy.withValues(alpha: 0.7),
+                              disabledForegroundColor: Colors.white,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 26, vertical: 10),
@@ -135,22 +206,22 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
   Widget _label(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(t,
-            style: GoogleFonts.poppins(
-                fontSize: 12, fontWeight: FontWeight.w500, color: _ink)),
+            style: GoogleFonts.sourceSans3(
+                fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
       );
 
   Widget _field(TextEditingController c, bool sembunyi, VoidCallback toggle) {
     return TextField(
       controller: c,
       obscureText: sembunyi,
-      style: GoogleFonts.inter(fontSize: 13),
+      style: GoogleFonts.sourceSans3(fontSize: 15),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
         fillColor: const Color(0xFFDCE9F8),
         hintText: 'Masukkan Password...',
-        hintStyle: GoogleFonts.inter(
-            fontSize: 12, color: const Color(0xFF8F9BD6)),
+        hintStyle: GoogleFonts.sourceSans3(
+            fontSize: 14, color: const Color(0xFF6F7FA8)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         suffixIcon: IconButton(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/chat_service.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/notif_bell.dart';
 import 'chat_page.dart';
 
 class RiwayatPesanPage extends StatefulWidget {
@@ -29,11 +30,18 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Image.asset('assets/images/logo.png',
-                    height: 60,
-                    errorBuilder: (_, __, ___) => const SizedBox(height: 60)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Image.asset('assets/images/logo.png',
+                      height: 60,
+                      errorBuilder: (_, _, _) => const SizedBox(height: 60)),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: NotifBell(),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
@@ -76,7 +84,7 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(44, 0, 44, 24),
                     itemCount: daftar.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    separatorBuilder: (_, _) => const SizedBox(height: 16),
                     itemBuilder: (_, i) => _kartu(daftar[i]),
                   );
                 },
@@ -113,7 +121,7 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.white.withOpacity(0.3)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [

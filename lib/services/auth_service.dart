@@ -41,8 +41,17 @@ class AuthService {
     return doc.data();
   }
 
-  Future<void> gantiPassword(String passwordBaru) async {
-    await _auth.currentUser!.updatePassword(passwordBaru);
+  /// Ganti password. Jika Firebase meminta login ulang, kirim [passwordLama]
+  /// agar akun diverifikasi ulang lebih dulu.
+  Future<void> gantiPassword(String passwordBaru, {String? passwordLama}) async {
+    final u = _auth.currentUser;
+    if (u == null) throw Exception('Anda belum login');
+    if (passwordLama != null) {
+      final cred = EmailAuthProvider.credential(
+          email: u.email ?? '', password: passwordLama);
+      await u.reauthenticateWithCredential(cred);
+    }
+    await u.updatePassword(passwordBaru);
   }
 
   /// Nama untuk sapaan di Beranda: users/{uid}.nama -> displayName -> email.

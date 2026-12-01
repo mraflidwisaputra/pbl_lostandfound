@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/item_barang.dart';
 import '../services/barang_service.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/notif_bell.dart';
 import '../widgets/detail_barang_dialog.dart';
 import '../widgets/foto_barang.dart';
 
@@ -19,7 +20,16 @@ class _BarangPageState extends State<BarangPage> {
   static const _navy = Color(0xFF0B4F7C);
   static const _ink = Color(0xFF0F2A47);
   static const _bg = Color(0xFFEFF6FD);
-  static const _filterList = ['Semua', 'Dompet', 'Ponsel', 'Kunci', 'Kartu'];
+  static const _filterList = [
+    'Semua',
+    'Dompet',
+    'Elektronik',
+    'Kunci',
+    'Kartu',
+    'Aksesoris',
+    'Perlengkapan Pribadi',
+    'Lainnya',
+  ];
 
   final _service = BarangService();
   // dibuat sekali agar tidak membaca ulang Firestore setiap ketikan
@@ -49,11 +59,18 @@ class _BarangPageState extends State<BarangPage> {
             // logo kiri atas
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Image.asset('assets/images/logo.png',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Image.asset('assets/images/logo.png',
                     height: 60,
                     errorBuilder: (_, __, ___) => const SizedBox(height: 60)),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: NotifBell(),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -125,8 +142,15 @@ class _BarangPageState extends State<BarangPage> {
               height: 3,
               margin: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
-                color: _navy.withOpacity(0.25),
+                color: _navy.withValues(alpha: 0.28),
                 borderRadius: BorderRadius.circular(2),
+                boxShadow: [
+                  BoxShadow(
+                    color: _navy.withValues(alpha: 0.2),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -180,39 +204,59 @@ class _BarangPageState extends State<BarangPage> {
       onSelected: (v) => setState(() => _tipe = v == 'Semua' ? null : v),
       color: const Color(0xFFF7FAFE),
       offset: const Offset(0, 44),
+      constraints: const BoxConstraints(minWidth: 132),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: _navy.withOpacity(0.6)),
+        side: BorderSide(color: _navy.withValues(alpha: 0.65)),
       ),
       itemBuilder: (_) => _filterList
-          .map((e) => PopupMenuItem<String>(
-                value: e,
-                height: 32,
-                child: Center(
-                  child: Text(e,
-                      style: GoogleFonts.sourceSans3(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: _ink)),
+          .map((e) {
+            final dipilih = (e == 'Semua' && _tipe == null) || e == _tipe;
+            return PopupMenuItem<String>(
+              value: e,
+              height: 30,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Center(
+                child: Text(
+                  e,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.sourceSans3(
+                    fontSize: e.length > 12 ? 10.5 : 13.5,
+                    fontWeight: dipilih ? FontWeight.w800 : FontWeight.w600,
+                    color: dipilih ? _navy : _ink,
+                  ),
                 ),
-              ))
+              ),
+            );
+          })
           .toList(),
       child: Container(
         height: 40,
+        constraints: const BoxConstraints(maxWidth: 120),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: aktif ? const Color(0xFFC9D3F5) : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: _navy.withOpacity(0.6)),
+          border: Border.all(color: _navy.withValues(alpha: 0.6)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.filter_alt_outlined, size: 17, color: _ink),
             const SizedBox(width: 4),
-            Text(_tipe ?? 'Filter',
+            Flexible(
+              child: Text(
+                _tipe ?? 'Filter',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.sourceSans3(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
+                  fontSize: (_tipe?.length ?? 0) > 12 ? 11 : 13,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ),
           ],
         ),
       ),

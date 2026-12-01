@@ -5,11 +5,11 @@ import '../pages/barang_page.dart';
 import '../pages/riwayat_laporan_page.dart';
 import '../pages/riwayat_pesan_page.dart';
 import '../pages/profil_page.dart';
-import '../pages/notifikasi_page.dart';
 import 'upload_dialog.dart';
 
-/// Bottom bar bersama (sudah termasuk tombol lonceng notifikasi di atasnya).
-/// index: 0 Cari, 1 Barang, 2 Riwayat Laporan, 3 Pesan, 4 Profil
+/// Bottom bar bersama.
+/// index: 0 Beranda, 1 Barang, 2 Riwayat, 3 Pesan, 4 Profil
+/// (lonceng notifikasi sekarang ada di pojok kanan atas tiap halaman: NotifBell)
 class AppBottomBar extends StatelessWidget {
   final int currentIndex;
   const AppBottomBar({super.key, required this.currentIndex});
@@ -52,100 +52,46 @@ class AppBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: _lonceng(context),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: _navy.withOpacity(0.5)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _item(context, 0, Icons.home_outlined, 'BERANDA'),
-                      _item(context, 1, Icons.receipt_long_outlined, 'BARANG'),
-                      _item(context, 2, Icons.assignment_outlined,
-                          'RIWAYAT'),
-                      _item(context, 3, Icons.chat_bubble_outline, 'PESAN'),
-                      _item(context, 4, Icons.person_outline, 'PROFIL'),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: () => showUploadDialog(context),
-                child: Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: _navy,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withOpacity(0.25),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2)),
-                    ],
-                  ),
-                  child: const Icon(Icons.add, color: Colors.white, size: 28),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _lonceng(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const NotifikasiPage()),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: _navy.withOpacity(0.4)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2)),
-              ],
-            ),
-            child: const Icon(Icons.notifications_none, color: _navy),
-          ),
-          Positioned(
-            right: -2,
-            top: -2,
+          Expanded(
             child: Container(
-              width: 10,
-              height: 10,
-              decoration: const BoxDecoration(
-                  color: Colors.red, shape: BoxShape.circle),
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: _navy.withOpacity(0.5)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _item(context, 0, Icons.home_outlined, 'BERANDA'),
+                  _item(context, 1, Icons.receipt_long_outlined, 'BARANG'),
+                  _item(context, 2, Icons.assignment_outlined, 'RIWAYAT'),
+                  _item(context, 3, Icons.chat_bubble_outline, 'PESAN'),
+                  _item(context, 4, Icons.person_outline, 'PROFIL'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: () => showUploadDialog(context),
+            child: Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: _navy,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                      color: Colors.black.withOpacity(0.25),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2)),
+                ],
+              ),
+              child: const Icon(Icons.add, color: Colors.white, size: 28),
             ),
           ),
         ],

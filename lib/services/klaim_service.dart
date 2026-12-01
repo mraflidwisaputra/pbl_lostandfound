@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/item_barang.dart';
 import 'auth_service.dart';
+import 'notifikasi_service.dart';
 
 /// Koleksi Firestore: klaim/{barangId}_{uidPengaju}
 ///  barangId, barangNama, barangFoto, pemilikBarangUid,
@@ -81,6 +82,12 @@ class KlaimService {
       'status': 'menunggu',
       'dibuat': FieldValue.serverTimestamp(),
     });
+
+    await NotifikasiService.buatUntukSaya(
+      jenis: 'klaim',
+      judul: 'Klaim Anda Berhasil Diajukan',
+      isi: 'Klaim untuk ${barang.nama} menunggu verifikasi admin',
+    );
   }
 
   /// Klaim yang saya ajukan (untuk tab KLAIM di Riwayat).

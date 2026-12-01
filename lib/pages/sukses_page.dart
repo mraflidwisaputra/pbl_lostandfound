@@ -52,8 +52,11 @@ class _SuksesPageState extends State<SuksesPage> {
                   Container(
                     width: 175,
                     height: 175,
-                    decoration: const BoxDecoration(
-                        color: Color(0xFF0B4F7C), shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0B4F7C),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.black87, width: 0.8),
+                    ),
                     child: const Icon(Icons.check_rounded,
                         size: 90, color: Colors.white),
                   ),
