@@ -1,11 +1,11 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import '../services/auth_service.dart';
+import '../services/profil_service.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/notif_bell.dart';
 import 'ganti_password_page.dart';
-import '../services/auth_service.dart';
 import 'landing_page.dart';
 
 class ProfilPage extends StatefulWidget {
@@ -20,24 +20,30 @@ class _ProfilPageState extends State<ProfilPage> {
   static const _ink = Color(0xFF0F2A47);
   static const _bg = Color(0xFFEFF6FD);
 
-  // data contoh -> ganti dengan data pengguna yang sedang login
-  static const _nama = 'Stark';
-  static const _nim = '3312501106';
-  static const _email = 'Stark@polibatam.ac.id';
-  static const _jurusan = 'Teknik Informatika';
-  static const _prodi = 'D-3 Teknik Informatika';
-  static const _status = 'Aktif';
+  final _service = ProfilService();
+  // dibuat sekali agar tidak berlangganan ulang tiap rebuild
+  late final Stream<ProfilPengguna?> _stream = _service.streamSaya();
+  bool _mengunggah = false;
 
-  Uint8List? _foto;
+  void _pesan(String t) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
 
   Future<void> _ubahFoto() async {
-    final x = await ImagePicker()
-        .pickImage(source: ImageSource.gallery, imageQuality: 80);
+    if (_mengunggah) return;
+    // foto profil dibuat kecil agar ringan disimpan di database
+    final x = await ImagePicker().pickImage(
+        source: ImageSource.gallery, imageQuality: 70, maxWidth: 400);
     if (x == null) return;
-    final b = await x.readAsBytes();
-    if (!mounted) return;
-    setState(() => _foto = b);
-    // TODO: unggah foto profil ke server
+    setState(() => _mengunggah = true);
+    try {
+      await _service.ubahFoto(await x.readAsBytes());
+      if (mounted) _pesan('Foto profil diperbarui');
+    } catch (e) {
+      if (mounted) _pesan(AuthService.pesanError(e));
+    } finally {
+      if (mounted) setState(() => _mengunggah = false);
+    }
   }
 
   Future<void> _logout() async {
@@ -74,119 +80,170 @@ class _ProfilPageState extends State<ProfilPage> {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerRight,
-                      child: NotifBell(),
-                    ),
-                    const SizedBox(height: 4),
-                    Center(
-                      child: Column(
-                        children: [
-                          CircleAvatar(
-                            radius: 50,
-                            backgroundColor: Colors.grey.shade300,
-                            backgroundImage: _foto != null
-                                ? MemoryImage(_foto!) as ImageProvider
-                                : const AssetImage('assets/images/profil.png'),
-                            onBackgroundImageError: (_, __) {},
-                            child: _foto == null
-                                ? const Icon(Icons.person,
-                                    size: 56, color: Colors.white)
-                                : null,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(_nama,
-                              style: GoogleFonts.poppins(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w700,
-                                  color: _ink)),
-                          Text(_nim,
-                              style: GoogleFonts.inter(
-                                  fontSize: 12, color: _ink)),
-                          const SizedBox(height: 6),
-                          SizedBox(
-                            height: 26,
-                            child: OutlinedButton(
-                              onPressed: _ubahFoto,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _ink,
-                                backgroundColor: Colors.white,
-                                side: BorderSide(
-                                    color: _navy.withOpacity(0.5)),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 18),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14)),
-                              ),
-                              child: Text('Ubah Foto Profil',
-                                  style: GoogleFonts.poppins(fontSize: 11)),
-                            ),
-                          ),
-                        ],
+              child: StreamBuilder<ProfilPengguna?>(
+                stream: _stream,
+                builder: (context, snap) {
+                  if (snap.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text('Gagal memuat profil.\n${snap.error}',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.sourceSans3(
+                                fontSize: 13, color: Colors.red.shade700)),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    Container(
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: _navy.withOpacity(0.45),
-                        boxShadow: [
-                          BoxShadow(
-                              color: _navy.withOpacity(0.2),
-                              blurRadius: 4,
-                              offset: const Offset(0, 3)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text('Data Diri Mahasiswa',
-                        style: GoogleFonts.poppins(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: _ink)),
-                    const SizedBox(height: 14),
-                    _baris('Email', _email),
-                    _baris('Jurusan', _jurusan),
-                    _baris('Prodi', _prodi),
-                    _baris('Status', _status),
-                    const SizedBox(height: 28),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: Column(
-                        children: [
-                          _menu(
-                              icon: Icons.lock_outline,
-                              label: 'Ganti Password',
-                              onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            const GantiPasswordPage()),
-                                  )),
-                          Divider(height: 1, color: Colors.grey.shade200),
-                          _menu(
-                              icon: Icons.logout,
-                              label: 'Logout',
-                              onTap: _logout),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                    );
+                  }
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final p = snap.data;
+                  if (p == null) {
+                    return Center(
+                      child: Text('Silakan login terlebih dahulu',
+                          style: GoogleFonts.sourceSans3(fontSize: 15)),
+                    );
+                  }
+                  return _isi(p);
+                },
               ),
             ),
             const AppBottomBar(currentIndex: 4),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _isi(ProfilPengguna p) {
+    // Satu tampilan untuk semua pengguna (mahasiswa, dosen, staff kampus):
+    // baris yang datanya kosong otomatis tidak ditampilkan.
+    final baris = <(String, String)>[
+      ('Email', p.email),
+      ('Jurusan', p.jurusan),
+      ('Prodi', p.prodi),
+      ('Jabatan', p.jabatan),
+      ('Status', p.status),
+      ('No Telp.', p.noTelp),
+    ].where((e) => e.$2.isNotEmpty && e.$2 != '-').toList();
+
+    final foto = p.fotoBytes;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Align(
+            alignment: Alignment.centerRight,
+            child: NotifBell(),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircleAvatar(
+                      radius: 50,
+                      backgroundColor: Colors.grey.shade300,
+                      backgroundImage: foto != null ? MemoryImage(foto) : null,
+                      child: foto == null
+                          ? const Icon(Icons.person,
+                              size: 56, color: Colors.white)
+                          : null,
+                    ),
+                    if (_mengunggah)
+                      Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.35),
+                            shape: BoxShape.circle),
+                        child: const Center(
+                          child: SizedBox(
+                            width: 26,
+                            height: 26,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 3, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(p.nama,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.sourceSans3(
+                        fontSize: 28, fontWeight: FontWeight.w800, color: _ink)),
+                if (p.nomorInduk.isNotEmpty)
+                  Text(p.nomorInduk,
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: 13, color: const Color(0xFF2C4F7C))),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 26,
+                  child: OutlinedButton(
+                    onPressed: _mengunggah ? null : _ubahFoto,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _ink,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(color: _navy.withOpacity(0.5)),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: Text('Ubah Foto Profil',
+                        style: GoogleFonts.sourceSans3(
+                            fontSize: 12, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          Container(
+            height: 2,
+            decoration: BoxDecoration(
+              color: _navy.withOpacity(0.45),
+              boxShadow: [
+                BoxShadow(
+                    color: _navy.withOpacity(0.2),
+                    blurRadius: 4,
+                    offset: const Offset(0, 3)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('Data Diri',
+              style: GoogleFonts.sourceSans3(
+                  fontSize: 19, fontWeight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 14),
+          for (final b in baris) _baris(b.$1, b.$2),
+          const SizedBox(height: 28),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Column(
+              children: [
+                _menu(
+                    icon: Icons.lock_outline,
+                    label: 'Ganti Password',
+                    onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const GantiPasswordPage()),
+                        )),
+                Divider(height: 1, color: Colors.grey.shade200),
+                _menu(icon: Icons.logout, label: 'Logout', onTap: _logout),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -198,14 +255,14 @@ class _ProfilPageState extends State<ProfilPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 68,
+            width: 66,
             child: Text(label,
-                style: GoogleFonts.poppins(fontSize: 12, color: _ink)),
+                style: GoogleFonts.sourceSans3(fontSize: 14, color: _ink)),
           ),
-          Text(': ', style: GoogleFonts.poppins(fontSize: 12, color: _ink)),
+          Text(': ', style: GoogleFonts.sourceSans3(fontSize: 14, color: _ink)),
           Expanded(
             child: Text(nilai,
-                style: GoogleFonts.poppins(fontSize: 12, color: _ink)),
+                style: GoogleFonts.sourceSans3(fontSize: 14, color: _ink)),
           ),
         ],
       ),
@@ -226,7 +283,7 @@ class _ProfilPageState extends State<ProfilPage> {
             const SizedBox(width: 14),
             Expanded(
               child: Text(label,
-                  style: GoogleFonts.poppins(fontSize: 12, color: _ink)),
+                  style: GoogleFonts.sourceSans3(fontSize: 14, color: _ink)),
             ),
             const Icon(Icons.chevron_right, size: 20, color: _ink),
           ],

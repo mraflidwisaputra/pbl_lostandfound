@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/item_barang.dart';
+import '../services/barang_service.dart';
+import '../widgets/foto_barang.dart';
 import 'login_page.dart';
 
 /// Halaman awal untuk pengunjung yang belum login.
-/// Barang yang ditemukan bisa dilihat, tetapi aksi klaim meminta login.
+/// Barang temuan dimuat realtime dari Firestore; aksi detail/klaim meminta login.
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});
 
@@ -17,37 +19,9 @@ class _LandingPageState extends State<LandingPage> {
   static const _ink = Color(0xFF0F2A47);
   static const _bg = Color(0xFFEFF6FD);
 
-  // data contoh (tampilan saja) -> nanti diganti data dari database
-  static const _semua = [
-    ItemBarang(
-        nama: 'Iphone 16 Pro Max',
-        waktu: '2 Jam Yang Lalu',
-        kategori: 'Ponsel',
-        lokasi: 'Parkiran Gojah Mada',
-        deskripsi: '',
-        gambar: 'assets/images/iphone.png'),
-    ItemBarang(
-        nama: 'Dompet Kulit Hitam',
-        waktu: '2 Jam Yang Lalu',
-        kategori: 'Dompet',
-        lokasi: 'Parkiran Gojah Mada',
-        deskripsi: '',
-        gambar: 'assets/images/dompet.png'),
-    ItemBarang(
-        nama: 'Kartu Debit BCA',
-        waktu: '2 Jam Yang Lalu',
-        kategori: 'Kartu',
-        lokasi: 'Parkiran Gojah Mada',
-        deskripsi: '',
-        gambar: 'assets/images/kartu.png'),
-    ItemBarang(
-        nama: 'Kunci Motor Remote',
-        waktu: '2 Jam Yang Lalu',
-        kategori: 'Kunci',
-        lokasi: 'Parkiran Gojah Mada',
-        deskripsi: '',
-        gambar: 'assets/images/kunci.png'),
-  ];
+  // dibuat sekali agar tidak membaca ulang Firestore setiap ketikan
+  late final Stream<List<ItemBarang>> _stream =
+      BarangService().streamBarang('Temuan');
 
   final _searchC = TextEditingController();
   String _query = '';
@@ -68,9 +42,12 @@ class _LandingPageState extends State<LandingPage> {
 
   List<ItemBarang> _saring(List<ItemBarang> src) {
     final q = _query.toLowerCase().trim();
+    final target = _tipe == 'Ponsel' ? 'Elektronik' : _tipe;
     return src.where((e) {
-      final cocokNama = q.isEmpty || e.nama.toLowerCase().contains(q);
-      final cocokTipe = _tipe == null || e.kategori == _tipe;
+      final cocokNama = q.isEmpty ||
+          e.nama.toLowerCase().contains(q) ||
+          e.lokasi.toLowerCase().contains(q);
+      final cocokTipe = target == null || e.kategori == target;
       return cocokNama && cocokTipe;
     }).toList();
   }
@@ -92,7 +69,7 @@ class _LandingPageState extends State<LandingPage> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withOpacity(0.25),
+                color: Colors.black.withValues(alpha: 0.25),
                 blurRadius: 12,
                 offset: const Offset(0, 4)),
           ],
@@ -171,47 +148,89 @@ class _LandingPageState extends State<LandingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final list = _saring(_semua);
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _atas()),
-            if (list.isEmpty)
-              _pesan('Barang tidak ditemukan')
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(26, 8, 26, 32),
-                sliver: SliverGrid(
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    mainAxisExtent: 218,
+        child: StreamBuilder<List<ItemBarang>>(
+          stream: _stream,
+          builder: (context, snap) {
+            final semua = snap.data ?? const <ItemBarang>[];
+            final list = _saring(semua);
+            return CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: _atas()),
+                if (snap.hasError)
+                  _pesan('Gagal memuat data.\n${snap.error}',
+                      error: true, tampilLogin: true)
+                else if (!snap.hasData)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+                else if (list.isEmpty)
+                  _pesan(
+                      _query.isEmpty && _tipe == null
+                          ? 'Belum ada barang temuan'
+                          : 'Barang tidak ditemukan',
+                      tampilLogin: semua.isEmpty)
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(26, 8, 26, 32),
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 14,
+                        crossAxisSpacing: 14,
+                        mainAxisExtent: 218,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (_, i) => _kartu(list[i]),
+                        childCount: list.length,
+                      ),
+                    ),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (_, i) => _kartu(list[i]),
-                    childCount: list.length,
-                  ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _pesan(String t, {bool error = false}) {
+  Widget _pesan(String t, {bool error = false, bool tampilLogin = false}) {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 48, 24, 0),
-        child: Text(t,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-                fontSize: 13,
-                color: error ? Colors.red.shade700 : Colors.grey.shade600)),
+        child: Column(
+          children: [
+            Text(t,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                    fontSize: 13,
+                    color: error ? Colors.red.shade700 : Colors.grey.shade600)),
+            if (tampilLogin) ...[
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _keLogin,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _navy,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20)),
+                ),
+                child: Text('Login',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -235,7 +254,7 @@ class _LandingPageState extends State<LandingPage> {
               ),
               Image.asset('assets/images/logo.png',
                   height: 62,
-                  errorBuilder: (_, __, ___) =>
+                  errorBuilder: (_, _, _) =>
                       const SizedBox(height: 62, width: 62)),
             ],
           ),
@@ -263,7 +282,7 @@ class _LandingPageState extends State<LandingPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: _navy.withOpacity(0.6)),
+              border: Border.all(color: _navy.withValues(alpha: 0.6)),
             ),
             child: Row(
               children: [
@@ -341,7 +360,7 @@ class _LandingPageState extends State<LandingPage> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _navy.withOpacity(0.2)),
+            border: Border.all(color: _navy.withValues(alpha: 0.2)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,9 +370,9 @@ class _LandingPageState extends State<LandingPage> {
                 child: SizedBox(
                   height: 96,
                   width: double.infinity,
-                  child: Image.asset(b.gambar,
+                  child: FotoBarang(b.gambar,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
+                      errorBuilder: (_, _, _) =>
                           Container(color: Colors.grey.shade300)),
                 ),
               ),
