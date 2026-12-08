@@ -20,14 +20,15 @@ class BarangService {
     required String lokasi,
     required DateTime waktu,
     required String detail,
-    required Uint8List foto,
+    Uint8List? foto,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw Exception('Anda belum login');
     // batas dokumen Firestore = 1 MB, sisakan ruang untuk field lain
-    if (foto.lengthInBytes > 700 * 1024) {
+    if (foto != null && foto.lengthInBytes > 700 * 1024) {
       throw Exception('Ukuran foto terlalu besar, pilih foto lain');
     }
+    final auth = AuthService();
     await _col.add({
       'nama': nama,
       'kategori': kategori,
@@ -36,10 +37,12 @@ class BarangService {
       'detail': detail,
       'waktu': Timestamp.fromDate(waktu),
       'dibuat': FieldValue.serverTimestamp(),
-      'fotoBase64': base64Encode(foto),
+      'fotoBase64':
+          (foto != null && foto.isNotEmpty) ? base64Encode(foto) : '',
       'status': 'menunggu',
       'pemilikUid': user.uid,
-      'pemilikNama': await AuthService().namaPengguna(),
+      'pemilikNama': await auth.namaPengguna(),
+      'pemilikRole': await auth.peran(),
     });
 
     // notifikasi untuk diri sendiri: laporan sudah diterima
@@ -106,6 +109,10 @@ class BarangService {
     return ItemBarang(
       id: d.id,
       pemilikUid: m['pemilikUid'] ?? '',
+      pemilikRole: (m['pemilikRole'] ?? m['role'] ?? '')
+          .toString()
+          .toLowerCase()
+          .trim(),
       jenis: m['kategori'] ?? '',
       tanggal: waktu,
       nama: m['nama'] ?? '-',

@@ -37,7 +37,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
   /// Firebase meminta login ulang untuk operasi sensitif seperti ganti password.
   /// Jika itu terjadi, tanyakan password saat ini.
   Future<String?> _mintaPasswordLama() {
-    final c = TextEditingController();
+    var lama = '';
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -45,9 +45,13 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
             style: GoogleFonts.sourceSans3(
                 fontWeight: FontWeight.w800, color: _ink)),
         content: TextField(
-          controller: c,
           obscureText: true,
+          obscuringCharacter: '*',
           autofocus: true,
+          cursorColor: _navy,
+          style: const TextStyle(fontSize: 15, color: _ink),
+          onChanged: (v) => lama = v,
+          onSubmitted: (_) => Navigator.pop(ctx, lama),
           decoration: const InputDecoration(hintText: 'Password saat ini'),
         ),
         actions: [
@@ -55,7 +59,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Batal')),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, c.text),
+              onPressed: () => Navigator.pop(ctx, lama),
               child: const Text('Lanjut')),
         ],
       ),
@@ -130,7 +134,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                            color: _navy.withOpacity(0.35),
+                            color: _navy.withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 6)),
                       ],
@@ -171,7 +175,8 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _navy,
                               foregroundColor: Colors.white,
-                              disabledBackgroundColor: _navy.withOpacity(0.7),
+                              disabledBackgroundColor:
+                                  _navy.withValues(alpha: 0.7),
                               disabledForegroundColor: Colors.white,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(
@@ -212,7 +217,12 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
     return TextField(
       controller: c,
       obscureText: sembunyi,
-      style: GoogleFonts.sourceSans3(fontSize: 15),
+      obscuringCharacter: '*',
+      cursorColor: _navy,
+      // saat tersembunyi pakai font sistem agar karakter '*' selalu tampil jelas
+      style: sembunyi
+          ? const TextStyle(fontSize: 15, color: _ink, letterSpacing: 1.5)
+          : GoogleFonts.sourceSans3(fontSize: 15, color: _ink),
       decoration: InputDecoration(
         isDense: true,
         filled: true,
@@ -222,6 +232,8 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
             fontSize: 14, color: const Color(0xFF6F7FA8)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        suffixIconConstraints:
+            const BoxConstraints(minWidth: 40, minHeight: 40),
         suffixIcon: IconButton(
           icon: Icon(
               sembunyi

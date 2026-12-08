@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/item_barang.dart';
 import '../pages/chat_page.dart';
+import '../services/auth_service.dart';
 import '../services/chat_service.dart';
 import 'foto_barang.dart';
 
@@ -15,8 +16,8 @@ void showDetailBarang(BuildContext context, ItemBarang item) {
     barrierLabel: 'Tutup',
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (_, __, ___) => DetailBarangDialog(item: item),
-    transitionBuilder: (_, anim, __, child) => FadeTransition(
+    pageBuilder: (_, _, _) => DetailBarangDialog(item: item),
+    transitionBuilder: (_, anim, _, child) => FadeTransition(
       opacity: anim,
       child: ScaleTransition(
         scale: Tween(begin: 0.95, end: 1.0)
@@ -27,17 +28,26 @@ void showDetailBarang(BuildContext context, ItemBarang item) {
   );
 }
 
-class DetailBarangDialog extends StatelessWidget {
+class DetailBarangDialog extends StatefulWidget {
   final ItemBarang item;
   const DetailBarangDialog({super.key, required this.item});
 
+  @override
+  State<DetailBarangDialog> createState() => _DetailBarangDialogState();
+}
+
+class _DetailBarangDialogState extends State<DetailBarangDialog> {
   static const _navy = Color(0xFF0B4F7C);
   static const _ink = Color(0xFF0F2A47);
 
-  void _kirimPesan(BuildContext context) {
+  late final Future<String> _peranFuture = AuthService().peran();
+
+  Future<void> _kirimPesan(BuildContext context) async {
+    final item = widget.item;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final me = FirebaseAuth.instance.currentUser;
+    final peranSaya = await _peranFuture;
 
     String? masalah;
     if (me == null) {
@@ -46,6 +56,8 @@ class DetailBarangDialog extends StatelessWidget {
       masalah = 'Pemilik laporan ini tidak dapat dihubungi';
     } else if (item.pemilikUid == me.uid) {
       masalah = 'Ini adalah laporan Anda sendiri';
+    } else if (peranSaya != 'admin' && !item.dipostingAdmin) {
+      masalah = 'Sesama civitas tidak dapat chat. Chat hanya untuk laporan Admin';
     }
 
     nav.pop(); // tutup popup dulu
@@ -67,6 +79,9 @@ class DetailBarangDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final meUid = FirebaseAuth.instance.currentUser?.uid;
+    final milikSendiri = meUid != null && item.pemilikUid == meUid;
     return Stack(
       children: [
         Positioned.fill(
@@ -74,7 +89,7 @@ class DetailBarangDialog extends StatelessWidget {
             onTap: () => Navigator.pop(context),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(color: Colors.white.withOpacity(0.15)),
+              child: Container(color: Colors.white.withValues(alpha: 0.15)),
             ),
           ),
         ),
@@ -96,7 +111,7 @@ class DetailBarangDialog extends StatelessWidget {
                           width: double.infinity,
                           height: 220,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                               height: 220,
                               color: Colors.grey.shade400,
                               child: const Center(
@@ -200,21 +215,43 @@ class DetailBarangDialog extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Center(
-                          child: ElevatedButton.icon(
-                            onPressed: () => _kirimPesan(context),
-                            icon: const Icon(Icons.chat_bubble_outline,
-                                size: 14),
-                            label: Text('KIRIM PESAN',
-                                style: GoogleFonts.sourceSans3(
-                                    fontSize: 12, fontWeight: FontWeight.w800)),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _navy,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 8),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8)),
-                            ),
+                          child: FutureBuilder<String>(
+                            future: _peranFuture,
+                            builder: (context, snap) {
+                              final peranSaya = snap.data ?? 'mahasiswa';
+                              final bolehChat = !milikSendiri &&
+                                  (peranSaya == 'admin' || item.dipostingAdmin);
+                              if (!bolehChat) {
+                                return Text(
+                                  milikSendiri
+                                      ? 'Ini adalah laporan Anda sendiri'
+                                      : 'Chat hanya tersedia pada laporan dari Admin',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.sourceSans3(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _ink.withValues(alpha: 0.75),
+                                  ),
+                                );
+                              }
+                              return ElevatedButton.icon(
+                                onPressed: () => _kirimPesan(context),
+                                icon: const Icon(Icons.chat_bubble_outline,
+                                    size: 14),
+                                label: Text('KIRIM PESAN',
+                                    style: GoogleFonts.sourceSans3(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _navy,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 18, vertical: 8),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8)),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],

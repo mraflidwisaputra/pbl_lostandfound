@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/item_barang.dart';
+import '../models/kategori_barang.dart';
 import '../services/barang_service.dart';
 import '../widgets/foto_barang.dart';
 import 'login_page.dart';
@@ -19,6 +20,16 @@ class _LandingPageState extends State<LandingPage> {
   static const _ink = Color(0xFF0F2A47);
   static const _bg = Color(0xFFEFF6FD);
 
+  static const _urutan = [
+    'Dompet',
+    'Elektronik',
+    'Kunci',
+    'Kartu',
+    'Aksesoris',
+    'Perlengkapan Pribadi',
+    'Lainnya',
+  ];
+
   // dibuat sekali agar tidak membaca ulang Firestore setiap ketikan
   late final Stream<List<ItemBarang>> _stream =
       BarangService().streamBarang('Temuan');
@@ -26,13 +37,6 @@ class _LandingPageState extends State<LandingPage> {
   final _searchC = TextEditingController();
   String _query = '';
   String? _tipe; // null = semua
-
-  static const _chips = [
-    ('Dompet', Icons.account_balance_wallet_outlined),
-    ('Ponsel', Icons.smartphone),
-    ('Kunci', Icons.vpn_key_outlined),
-    ('Kartu', Icons.credit_card),
-  ];
 
   @override
   void dispose() {
@@ -42,12 +46,11 @@ class _LandingPageState extends State<LandingPage> {
 
   List<ItemBarang> _saring(List<ItemBarang> src) {
     final q = _query.toLowerCase().trim();
-    final target = _tipe == 'Ponsel' ? 'Elektronik' : _tipe;
     return src.where((e) {
       final cocokNama = q.isEmpty ||
           e.nama.toLowerCase().contains(q) ||
           e.lokasi.toLowerCase().contains(q);
-      final cocokTipe = target == null || e.kategori == target;
+      final cocokTipe = _tipe == null || e.kategori == _tipe;
       return cocokNama && cocokTipe;
     }).toList();
   }
@@ -237,114 +240,139 @@ class _LandingPageState extends State<LandingPage> {
 
   Widget _atas() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 24, 26, 18),
+      padding: const EdgeInsets.only(top: 24, bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text('POLIBATAM\nLOST & FOUND',
-                    style: GoogleFonts.poppins(
-                        fontSize: 26,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        color: _ink)),
-              ),
-              Image.asset('assets/images/logo.png',
-                  height: 62,
-                  errorBuilder: (_, _, _) =>
-                      const SizedBox(height: 62, width: 62)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          RichText(
-            text: TextSpan(
-              style: GoogleFonts.poppins(
-                  fontSize: 14, height: 1.35, color: const Color(0xFF2C4F7C)),
-              children: const [
-                TextSpan(
-                    text:
-                        'Temukan Atau Laporkan barang hilang dan temuan di lingkungan '),
-                TextSpan(
-                    text: 'Polibatam!',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 28),
-
-          // kolom cari
-          Container(
-            height: 50,
-            padding: const EdgeInsets.only(left: 22, right: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: _navy.withValues(alpha: 0.6)),
-            ),
-            child: Row(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 26),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchC,
-                    onChanged: (v) => setState(() => _query = v),
-                    style: GoogleFonts.inter(fontSize: 14),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: 'Cari Barang...',
-                      hintStyle: GoogleFonts.inter(
-                          fontSize: 14, color: Colors.grey.shade600),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text('POLIBATAM\nLOST & FOUND',
+                          style: GoogleFonts.poppins(
+                              fontSize: 26,
+                              height: 1.1,
+                              fontWeight: FontWeight.w700,
+                              color: _ink)),
                     ),
+                    Image.asset('assets/images/logo.png',
+                        height: 62,
+                        errorBuilder: (_, _, _) =>
+                            const SizedBox(height: 62, width: 62)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                RichText(
+                  text: TextSpan(
+                    style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        height: 1.35,
+                        color: const Color(0xFF2C4F7C)),
+                    children: const [
+                      TextSpan(
+                          text:
+                              'Temukan Atau Laporkan barang hilang dan temuan di lingkungan '),
+                      TextSpan(
+                          text: 'Polibatam!',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                    ],
                   ),
                 ),
+                const SizedBox(height: 28),
+
+                // kolom cari
                 Container(
-                  width: 38,
-                  height: 38,
-                  decoration: const BoxDecoration(
-                      color: _navy, shape: BoxShape.circle),
-                  child: const Icon(Icons.search,
-                      color: Colors.white, size: 20),
+                  height: 50,
+                  padding: const EdgeInsets.only(left: 22, right: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: _navy.withValues(alpha: 0.6)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _searchC,
+                          onChanged: (v) => setState(() => _query = v),
+                          style: GoogleFonts.inter(fontSize: 14),
+                          decoration: InputDecoration(
+                            border: InputBorder.none,
+                            hintText: 'Cari Barang...',
+                            hintStyle: GoogleFonts.inter(
+                                fontSize: 14, color: Colors.grey.shade600),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: const BoxDecoration(
+                            color: _navy, shape: BoxShape.circle),
+                        child: const Icon(Icons.search,
+                            color: Colors.white, size: 20),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 22),
 
-          // pencarian cepat
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: _chips.map((c) {
-              final aktif = _tipe == c.$1;
-              return GestureDetector(
-                onTap: () => setState(() => _tipe = aktif ? null : c.$1),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: aktif ? _navy : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _navy),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(c.$2,
-                          size: 17, color: aktif ? Colors.white : _navy),
-                      const SizedBox(width: 6),
-                      Text(c.$1,
-                          style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: aktif ? Colors.white : _ink)),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
+          // pencarian cepat (sama seperti Beranda)
+          _kategoriBar(),
         ],
+      ),
+    );
+  }
+
+  /// Tombol kategori yang bisa digeser ke samping (sama seperti HomeScreen).
+  Widget _kategoriBar() {
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        itemCount: _urutan.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final label = _urutan[i];
+          final aktif = _tipe == label;
+          return GestureDetector(
+            onTap: () => setState(() => _tipe = aktif ? null : label),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: aktif ? _navy : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _navy, width: 1.1),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(KategoriBarang.ikon(label),
+                      size: 18, color: aktif ? Colors.white : _navy),
+                  const SizedBox(width: 7),
+                  Text(label,
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: aktif ? Colors.white : _ink)),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

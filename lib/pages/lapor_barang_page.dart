@@ -1,14 +1,15 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/kategori_barang.dart';
 import '../services/barang_service.dart';
 import 'main_shell.dart';
 import 'sukses_page.dart';
 
 class LaporBarangPage extends StatefulWidget {
-  final Uint8List foto;
-  const LaporBarangPage({super.key, required this.foto});
+  final Uint8List? foto;
+  const LaporBarangPage({super.key, this.foto});
 
   @override
   State<LaporBarangPage> createState() => _LaporBarangPageState();
@@ -30,9 +31,19 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
   String _kategori = 'Hilang'; // Hilang / Temuan
   String? _tipe;
   DateTime? _waktu;
+  late Uint8List? _foto = widget.foto;
   bool _mengirim = false;
 
   bool get _hilang => _kategori == 'Hilang';
+
+  Future<void> _ambilFoto(ImageSource src) async {
+    final x = await ImagePicker()
+        .pickImage(source: src, imageQuality: 70, maxWidth: 900);
+    if (x == null || !mounted) return;
+    final bytes = await x.readAsBytes();
+    if (!mounted) return;
+    setState(() => _foto = bytes);
+  }
 
   @override
   void dispose() {
@@ -86,7 +97,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
         lokasi: _lokasiC.text.trim(),
         waktu: _waktu!,
         detail: _detailC.text.trim(),
-        foto: widget.foto,
+        foto: _foto,
       );
       if (!mounted) return;
       Navigator.pushReplacement(
@@ -134,6 +145,110 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
 
   TextStyle get _isi => GoogleFonts.sourceSans3(fontSize: 15, color: _ink);
 
+  Widget _areaFoto() {
+    if (_foto != null) {
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: _navy.withValues(alpha: 0.6)),
+        ),
+        child: Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(21),
+              child: Image.memory(_foto!,
+                  width: double.infinity, height: 235, fit: BoxFit.cover),
+            ),
+            Positioned(
+              top: 10,
+              right: 10,
+              child: GestureDetector(
+                onTap: () => setState(() => _foto = null),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.close, size: 14, color: Colors.white),
+                      const SizedBox(width: 4),
+                      Text('Hapus Foto',
+                          style: GoogleFonts.sourceSans3(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAFE),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _navy.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.add_a_photo_outlined, size: 42, color: _navy),
+          const SizedBox(height: 8),
+          Text('Foto Barang (Opsional)',
+              style: GoogleFonts.sourceSans3(
+                  fontSize: 15, fontWeight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 4),
+          Text('Tambahkan foto dari kamera atau galeri jika ada',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.sourceSans3(
+                  fontSize: 12, color: Colors.grey.shade600)),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _ambilFoto(ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                label: Text('Kamera',
+                    style: GoogleFonts.sourceSans3(
+                        fontSize: 12.5, fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _navy,
+                  side: BorderSide(color: _navy.withValues(alpha: 0.6)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: () => _ambilFoto(ImageSource.gallery),
+                icon: const Icon(Icons.image_outlined, size: 16),
+                label: Text('Galeri',
+                    style: GoogleFonts.sourceSans3(
+                        fontSize: 12.5, fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _navy,
+                  side: BorderSide(color: _navy.withValues(alpha: 0.6)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -144,17 +259,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _navy.withOpacity(0.6)),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(21),
-                  child: Image.memory(widget.foto,
-                      width: double.infinity, height: 235, fit: BoxFit.cover),
-                ),
-              ),
+              _areaFoto(),
               const SizedBox(height: 20),
 
               _label('Nama Barang'),

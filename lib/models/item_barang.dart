@@ -10,6 +10,7 @@ class ItemBarang {
   // terisi saat data berasal dari Firestore
   final String id;
   final String pemilikUid;
+  final String pemilikRole; // "admin" / "mahasiswa" / "dosen" / "staff"
   final String jenis; // "Hilang" / "Temuan"
   final DateTime? tanggal; // waktu kehilangan / penemuan
 
@@ -23,10 +24,20 @@ class ItemBarang {
     this.pemosting = 'Admin',
     this.id = '',
     this.pemilikUid = '',
+    this.pemilikRole = '',
     this.jenis = '',
     this.tanggal,
   });
 
   /// Alias: sebagian halaman memakai nama `tipe` (isinya sama dengan `kategori`).
   String get tipe => kategori;
+
+  /// True jika laporan dibuat oleh Admin (bisa di-chat oleh civitas).
+  bool get dipostingAdmin {
+    final r = pemilikRole.toLowerCase().trim();
+    if (r.isNotEmpty) return r == 'admin';
+    // fallback untuk dokumen lama / dari panel web sebelum ada field pemilikRole
+    final p = pemosting.toLowerCase().trim();
+    return pemilikUid == 'admin' || p == 'admin' || p.startsWith('admin ');
+  }
 }
