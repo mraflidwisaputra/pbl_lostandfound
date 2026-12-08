@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../widgets/wave_background.dart';
-import 'home_page.dart';
-import 'riwayat_laporan_page.dart';
+import 'main_shell.dart';
 
 /// Menjalankan [proses] (simpan klaim ke Firestore) sambil menampilkan
 /// "Mengajukan Klaim...", lalu berubah menjadi "Klaim Berhasil Diajukan".
@@ -143,7 +142,7 @@ class _KlaimStatusPageState extends State<KlaimStatusPage> {
                   context,
                   MaterialPageRoute(
                       builder: (_) =>
-                          const RiwayatLaporanPage(tabKlaim: true)),
+                          const MainShell(indexAwal: 2, riwayatKlaim: true)),
                   (route) => false,
                 ),
                 style: ElevatedButton.styleFrom(
@@ -165,7 +164,7 @@ class _KlaimStatusPageState extends State<KlaimStatusPage> {
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.pushAndRemoveUntil(
                   context,
-                  MaterialPageRoute(builder: (_) => const HomeScreen()),
+                  MaterialPageRoute(builder: (_) => const MainShell()),
                   (route) => false,
                 ),
                 icon: const Icon(Icons.reply, size: 16),

@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/auth_service.dart';
 import '../services/profil_service.dart';
-import '../widgets/app_bottom_bar.dart';
 import '../widgets/notif_bell.dart';
 import 'ganti_password_page.dart';
 import 'landing_page.dart';
@@ -77,6 +76,7 @@ class _ProfilPageState extends State<ProfilPage> {
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -108,7 +108,6 @@ class _ProfilPageState extends State<ProfilPage> {
                 },
               ),
             ),
-            const AppBottomBar(currentIndex: 4),
           ],
         ),
       ),
@@ -125,7 +124,15 @@ class _ProfilPageState extends State<ProfilPage> {
       ('Jabatan', p.jabatan),
       ('Status', p.status),
       ('No Telp.', p.noTelp),
+      ...p.tambahan, // identitas lain dari Firestore (dataTambahan)
     ].where((e) => e.$2.isNotEmpty && e.$2 != '-').toList();
+
+    // lebar kolom label menyesuaikan label terpanjang (mis. "Tahun Masuk")
+    var terpanjang = 0;
+    for (final b in baris) {
+      if (b.$1.length > terpanjang) terpanjang = b.$1.length;
+    }
+    final lebarLabel = (terpanjang * 7.5).clamp(66.0, 130.0);
 
     final foto = p.fotoBytes;
 
@@ -220,7 +227,7 @@ class _ProfilPageState extends State<ProfilPage> {
               style: GoogleFonts.sourceSans3(
                   fontSize: 19, fontWeight: FontWeight.w800, color: _ink)),
           const SizedBox(height: 14),
-          for (final b in baris) _baris(b.$1, b.$2),
+          for (final b in baris) _baris(b.$1, b.$2, lebarLabel),
           const SizedBox(height: 28),
           Container(
             decoration: BoxDecoration(
@@ -248,14 +255,14 @@ class _ProfilPageState extends State<ProfilPage> {
     );
   }
 
-  Widget _baris(String label, String nilai) {
+  Widget _baris(String label, String nilai, double lebar) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 66,
+            width: lebar,
             child: Text(label,
                 style: GoogleFonts.sourceSans3(fontSize: 14, color: _ink)),
           ),

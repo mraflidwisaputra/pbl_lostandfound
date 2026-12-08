@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/barang_service.dart';
 import '../services/klaim_service.dart';
-import '../widgets/app_bottom_bar.dart';
 import '../widgets/notif_bell.dart';
 import '../widgets/detail_barang_dialog.dart';
 import '../widgets/foto_barang.dart';
@@ -14,10 +13,10 @@ class RiwayatLaporanPage extends StatefulWidget {
   const RiwayatLaporanPage({super.key, this.tabKlaim = false});
 
   @override
-  State<RiwayatLaporanPage> createState() => _RiwayatLaporanPageState();
+  State<RiwayatLaporanPage> createState() => RiwayatLaporanPageState();
 }
 
-class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
+class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   static const _navy = Color(0xFF0B4F7C);
   static const _ink = Color(0xFF0F2A47);
   static const _bg = Color(0xFFEFF6FD);
@@ -55,7 +54,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
     return q.isEmpty || bidang.any((e) => e.toLowerCase().contains(q));
   }
 
-  void _gantiTab(bool klaim) {
+  void gantiTab(bool klaim) {
     setState(() {
       _klaim = klaim;
       _query = '';
@@ -87,6 +86,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             _header(),
@@ -100,7 +100,6 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
             ],
             const SizedBox(height: 12),
             Expanded(child: _klaim ? _daftarKlaim() : _daftarLaporan()),
-            const AppBottomBar(currentIndex: 2),
           ],
         ),
       ),
@@ -171,8 +170,8 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
               ),
               child: Row(
                 children: [
-                  item('LAPORAN', !_klaim, () => _gantiTab(false)),
-                  item('KLAIM', _klaim, () => _gantiTab(true)),
+                  item('LAPORAN', !_klaim, () => gantiTab(false)),
+                  item('KLAIM', _klaim, () => gantiTab(true)),
                 ],
               ),
             ),

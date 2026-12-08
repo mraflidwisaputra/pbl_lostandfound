@@ -6,11 +6,6 @@ import '../models/item_barang.dart';
 import 'auth_service.dart';
 import 'notifikasi_service.dart';
 
-/// Koleksi Firestore: klaim/{barangId}_{uidPengaju}
-///  barangId, barangNama, barangFoto, pemilikBarangUid,
-///  pengajuUid, pengajuNama, ciri, kapanHilang, lokasiHilang,
-///  buktiBase64 (list), status, dibuat
-///  status: "menunggu" -> "diproses" -> "selesai" / "dibatalkan"  (diubah admin)
 class KlaimSaya {
   final String id;
   final String barangId;

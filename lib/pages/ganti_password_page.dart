@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../widgets/wave_background.dart';
-import 'profil_page.dart';
+import 'main_shell.dart';
 import 'sukses_page.dart';
 
 class GantiPasswordPage extends StatefulWidget {
@@ -37,7 +37,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
   /// Firebase meminta login ulang untuk operasi sensitif seperti ganti password.
   /// Jika itu terjadi, tanyakan password saat ini.
   Future<String?> _mintaPasswordLama() {
-    var lama = '';
+    final c = TextEditingController();
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -45,10 +45,9 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
             style: GoogleFonts.sourceSans3(
                 fontWeight: FontWeight.w800, color: _ink)),
         content: TextField(
+          controller: c,
           obscureText: true,
           autofocus: true,
-          onChanged: (v) => lama = v,
-          onSubmitted: (_) => Navigator.pop(ctx, lama),
           decoration: const InputDecoration(hintText: 'Password saat ini'),
         ),
         actions: [
@@ -56,7 +55,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Batal')),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, lama),
+              onPressed: () => Navigator.pop(ctx, c.text),
               child: const Text('Lanjut')),
         ],
       ),
@@ -94,8 +93,8 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
         context,
         MaterialPageRoute(
           builder: (_) => SuksesPage(
-            pesan: 'PASSWORD ANDA BERHASIL\nDIUBAH !',
-            tujuan: (_) => const ProfilPage(),
+            pesan: 'PASSWORD ANDA BERHASIL DIUBAH !',
+            tujuan: (_) => const MainShell(indexAwal: 4),
           ),
         ),
       );
@@ -131,7 +130,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                            color: _navy.withValues(alpha: 0.35),
+                            color: _navy.withOpacity(0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 6)),
                       ],
@@ -172,8 +171,7 @@ class _GantiPasswordPageState extends State<GantiPasswordPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _navy,
                               foregroundColor: Colors.white,
-                              disabledBackgroundColor:
-                                  _navy.withValues(alpha: 0.7),
+                              disabledBackgroundColor: _navy.withOpacity(0.7),
                               disabledForegroundColor: Colors.white,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(

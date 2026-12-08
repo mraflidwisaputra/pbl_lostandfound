@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/notifikasi_service.dart';
-import 'riwayat_laporan_page.dart';
-import 'riwayat_pesan_page.dart';
+import 'main_shell.dart';
 
 class NotifikasiPage extends StatefulWidget {
   const NotifikasiPage({super.key});
@@ -21,26 +20,39 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
   bool _sudahDitandai = false;
 
   IconData _ikon(String jenis) {
-    final j = jenis.toLowerCase().trim();
-    if (j == 'barang_ditemukan' || j.contains('temu')) return Icons.search;
-    if (j == 'laporan' || j == 'barang') return Icons.assignment_outlined;
-    if (j.startsWith('klaim')) return Icons.verified_outlined;
-    if (j == 'pesan' || j == 'chat') return Icons.chat_bubble_outline;
-    return Icons.notifications_none;
+    switch (jenis) {
+      case 'barang_ditemukan':
+        return Icons.search;
+      case 'laporan':
+        return Icons.assignment_outlined;
+      case 'klaim':
+        return Icons.verified_outlined;
+      case 'pesan':
+        return Icons.chat_bubble_outline;
+      default:
+        return Icons.notifications_none;
+    }
   }
 
   void _buka(NotifSaya n) {
-    final j = n.jenis.toLowerCase().trim();
-    Widget? tujuan;
-    if (j.startsWith('klaim')) {
-      tujuan = const RiwayatLaporanPage(tabKlaim: true);
-    } else if (j == 'laporan' || j == 'barang_ditemukan' || j == 'barang') {
-      tujuan = const RiwayatLaporanPage();
-    } else if (j == 'pesan' || j == 'chat') {
-      tujuan = const RiwayatPesanPage();
+    int? tab;
+    var klaim = false;
+    switch (n.jenis) {
+      case 'klaim':
+        tab = 2;
+        klaim = true;
+        break;
+      case 'laporan':
+      case 'barang_ditemukan':
+        tab = 2;
+        break;
+      case 'pesan':
+        tab = 3;
+        break;
     }
-    if (tujuan == null) return;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => tujuan!));
+    if (tab == null) return;
+    Navigator.pop(context); // kembali ke halaman utama
+    MainShell.bukaTab(tab, klaim: klaim);
   }
 
   @override
@@ -106,7 +118,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(50, 0, 50, 24),
                     itemCount: daftar.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (_, i) => _kartu(daftar[i]),
                   );
                 },
@@ -129,7 +141,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: _navy.withValues(alpha: 0.5)),
+            border: Border.all(color: _navy.withOpacity(0.5)),
           ),
           child: Row(
             children: [

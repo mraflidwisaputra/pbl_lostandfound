@@ -1,9 +1,9 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../models/kategori_barang.dart';
 import '../services/barang_service.dart';
-import 'home_page.dart';
+import 'main_shell.dart';
 import 'sukses_page.dart';
 
 class LaporBarangPage extends StatefulWidget {
@@ -22,15 +22,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
   ];
-  static const _tipeList = [
-    ('Kunci', Icons.vpn_key_outlined),
-    ('Kartu', Icons.credit_card),
-    ('Dompet', Icons.account_balance_wallet_outlined),
-    ('Elektronik', Icons.devices_other_outlined),
-    ('Aksesoris', Icons.work_outline),
-    ('Perlengkapan Pribadi', Icons.backpack_outlined),
-    ('Lainnya', Icons.category_outlined),
-  ];
+  static const _tipeList = KategoriBarang.daftar;
 
   final _namaC = TextEditingController();
   final _lokasiC = TextEditingController();
@@ -103,7 +95,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
           builder: (_) => SuksesPage(
             pesan: 'LAPORAN BERHASIL DITAMBAHKAN!',
             // laporan baru langsung terlihat di "Baru-baru ini dilaporkan"
-            tujuan: (_) => const HomeScreen(),
+            tujuan: (_) => const MainShell(),
           ),
         ),
       );
@@ -125,7 +117,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
             const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: _navy.withValues(alpha: 0.6)),
+          borderSide: BorderSide(color: _navy.withOpacity(0.6)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -142,103 +134,6 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
 
   TextStyle get _isi => GoogleFonts.sourceSans3(fontSize: 15, color: _ink);
 
-  Widget _dropdownKategori() => _popupDropdown(
-        teks: _kategori,
-        onSelected: (v) => setState(() => _kategori = v),
-        itemBuilder: (_) => ['Hilang', 'Temuan']
-            .map((e) => PopupMenuItem<String>(
-                  value: e,
-                  height: 36,
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(e, style: _isi)),
-                      if (e == _kategori)
-                        const Icon(Icons.check, size: 16, color: _navy),
-                    ],
-                  ),
-                ))
-            .toList(),
-      );
-
-  Widget _dropdownTipe() => _popupDropdown(
-        teks: _tipe ?? 'Pilih Tipe',
-        minWidth: 178,
-        onSelected: (v) => setState(() => _tipe = v),
-        itemBuilder: (_) => _tipeList
-            .map((e) => PopupMenuItem<String>(
-                  value: e.$1,
-                  height: 34,
-                  child: Row(
-                    children: [
-                      Icon(e.$2, size: 17, color: _navy),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          e.$1,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.sourceSans3(
-                            fontSize: e.$1.length > 12 ? 11.5 : 14.5,
-                            fontWeight: e.$1 == _tipe
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: _ink,
-                          ),
-                        ),
-                      ),
-                      if (e.$1 == _tipe)
-                        const Icon(Icons.check, size: 15, color: _navy),
-                    ],
-                  ),
-                ))
-            .toList(),
-      );
-
-  Widget _popupDropdown({
-    required String teks,
-    required ValueChanged<String> onSelected,
-    required List<PopupMenuEntry<String>> Function(BuildContext) itemBuilder,
-    double minWidth = 0,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = math.max(constraints.maxWidth, minWidth);
-        return PopupMenuButton<String>(
-          onSelected: onSelected,
-          color: const Color(0xFFF7FAFE),
-          offset: const Offset(0, 48),
-          constraints: BoxConstraints(minWidth: w, maxWidth: w),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: BorderSide(color: _navy.withValues(alpha: 0.6)),
-          ),
-          itemBuilder: itemBuilder,
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7FAFE),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: _navy.withValues(alpha: 0.6)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(teks, style: _isi),
-                  ),
-                ),
-                const Icon(Icons.keyboard_arrow_down, size: 20, color: _ink),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -252,7 +147,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
               Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _navy.withValues(alpha: 0.6)),
+                  border: Border.all(color: _navy.withOpacity(0.6)),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(21),
@@ -277,7 +172,37 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _label('Kategori'),
-                        _dropdownKategori(),
+                        DropdownButtonFormField<String>(
+                          value: _kategori,
+                          isExpanded: true,
+                          decoration: _dekor(''),
+                          icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                          dropdownColor: const Color(0xFFF7FAFE),
+                          borderRadius: BorderRadius.circular(8),
+                          style: _isi,
+                          // tampilan saat tertutup: hanya teks
+                          selectedItemBuilder: (_) => ['Hilang', 'Temuan']
+                              .map((e) => Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(e, style: _isi)))
+                              .toList(),
+                          // tampilan saat terbuka: ada centang pada yang dipilih
+                          items: ['Hilang', 'Temuan']
+                              .map((e) => DropdownMenuItem(
+                                    value: e,
+                                    child: Row(
+                                      children: [
+                                        Expanded(child: Text(e, style: _isi)),
+                                        if (e == _kategori)
+                                          const Icon(Icons.check,
+                                              size: 16, color: _navy),
+                                      ],
+                                    ),
+                                  ))
+                              .toList(),
+                          onChanged: (v) =>
+                              setState(() => _kategori = v ?? 'Hilang'),
+                        ),
                       ],
                     ),
                   ),
@@ -287,7 +212,42 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _label('Tipe Barang'),
-                        _dropdownTipe(),
+                        DropdownButtonFormField<String>(
+                          value: _tipe,
+                          isExpanded: true,
+                          decoration: _dekor(''),
+                          icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                          dropdownColor: const Color(0xFFF7FAFE),
+                          borderRadius: BorderRadius.circular(8),
+                          style: _isi,
+                          hint: Text('Pilih Tipe', style: _isi),
+                          selectedItemBuilder: (_) => _tipeList
+                              .map((e) => Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(e.$1, style: _isi))))
+                              .toList(),
+                          items: _tipeList
+                              .map((e) => DropdownMenuItem(
+                                    value: e.$1,
+                                    child: Row(
+                                      children: [
+                                        Icon(e.$2, size: 18, color: _navy),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(e.$1, style: _isi),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ))
+                              .toList(),
+                          onChanged: (v) => setState(() => _tipe = v),
+                        ),
                       ],
                     ),
                   ),
@@ -364,7 +324,7 @@ class _LaporBarangPageState extends State<LaporBarangPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _navy,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: _navy.withValues(alpha: 0.7),
+                        disabledBackgroundColor: _navy.withOpacity(0.7),
                         disabledForegroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 12),

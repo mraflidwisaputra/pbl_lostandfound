@@ -21,6 +21,7 @@ class ProfilPengguna {
   final String noTelp;
   final String role;
   final String foto; // teks base64, kosong jika belum ada
+  final List<(String, String)> tambahan;
 
   const ProfilPengguna({
     required this.uid,
@@ -34,6 +35,7 @@ class ProfilPengguna {
     required this.noTelp,
     required this.role,
     required this.foto,
+    this.tambahan = const [],
   });
 
   Uint8List? get fotoBytes {
@@ -68,6 +70,18 @@ class ProfilService {
           ? s('nomorInduk')
           : (s('nim').isNotEmpty ? s('nim') : s('nip'));
 
+      final extraRaw = m['dataTambahan'];
+      final tambahan = <(String, String)>[];
+      if (extraRaw is Map) {
+        for (final entry in extraRaw.entries) {
+          final k = entry.key.toString().trim();
+          final v = (entry.value ?? '').toString().trim();
+          if (k.isNotEmpty && v.isNotEmpty && v != '-') {
+            tambahan.add((k, v));
+          }
+        }
+      }
+
       return ProfilPengguna(
         uid: u.uid,
         nama: nama,
@@ -82,6 +96,7 @@ class ProfilService {
             : (s('telepon').isNotEmpty ? s('telepon') : s('noHp')),
         role: s('role').isNotEmpty ? s('role').toLowerCase() : 'mahasiswa',
         foto: s('fotoBase64'),
+        tambahan: tambahan,
       );
     });
   }

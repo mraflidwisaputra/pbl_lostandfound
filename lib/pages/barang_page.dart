@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/item_barang.dart';
 import '../services/barang_service.dart';
-import '../widgets/app_bottom_bar.dart';
 import '../widgets/notif_bell.dart';
 import '../widgets/detail_barang_dialog.dart';
 import '../widgets/foto_barang.dart';
@@ -54,18 +53,19 @@ class _BarangPageState extends State<BarangPage> {
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // logo kiri atas
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Image.asset('assets/images/logo.png',
-                    height: 60,
-                    errorBuilder: (_, __, ___) => const SizedBox(height: 60)),
+                      height: 60,
+                      errorBuilder: (_, _, _) => const SizedBox(height: 60)),
                   const Padding(
                     padding: EdgeInsets.only(top: 6),
                     child: NotifBell(),
@@ -77,14 +77,14 @@ class _BarangPageState extends State<BarangPage> {
 
             // toggle Hilang / Temuan
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: _navy.withOpacity(0.6)),
+                  border: Border.all(color: _navy.withValues(alpha: 0.6)),
                 ),
                 child: Row(
                   children: [
@@ -100,7 +100,7 @@ class _BarangPageState extends State<BarangPage> {
 
             // cari + filter
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
                   Expanded(
@@ -122,7 +122,7 @@ class _BarangPageState extends State<BarangPage> {
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide:
-                              BorderSide(color: _navy.withOpacity(0.6)),
+                              BorderSide(color: _navy.withValues(alpha: 0.6)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -142,15 +142,8 @@ class _BarangPageState extends State<BarangPage> {
               height: 3,
               margin: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
-                color: _navy.withValues(alpha: 0.28),
+                color: _navy.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(2),
-                boxShadow: [
-                  BoxShadow(
-                    color: _navy.withValues(alpha: 0.2),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -183,15 +176,14 @@ class _BarangPageState extends State<BarangPage> {
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(36, 8, 36, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                     itemCount: list.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (_, i) => _itemTile(list[i]),
                   );
                 },
               ),
             ),
-            const AppBottomBar(currentIndex: 1),
           ],
         ),
       ),
@@ -204,36 +196,25 @@ class _BarangPageState extends State<BarangPage> {
       onSelected: (v) => setState(() => _tipe = v == 'Semua' ? null : v),
       color: const Color(0xFFF7FAFE),
       offset: const Offset(0, 44),
-      constraints: const BoxConstraints(minWidth: 132),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: _navy.withValues(alpha: 0.65)),
+        side: BorderSide(color: _navy.withValues(alpha: 0.6)),
       ),
       itemBuilder: (_) => _filterList
-          .map((e) {
-            final dipilih = (e == 'Semua' && _tipe == null) || e == _tipe;
-            return PopupMenuItem<String>(
-              value: e,
-              height: 30,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Center(
-                child: Text(
-                  e,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.sourceSans3(
-                    fontSize: e.length > 12 ? 10.5 : 13.5,
-                    fontWeight: dipilih ? FontWeight.w800 : FontWeight.w600,
-                    color: dipilih ? _navy : _ink,
-                  ),
+          .map((e) => PopupMenuItem<String>(
+                value: e,
+                height: 32,
+                child: Center(
+                  child: Text(e,
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: e.length > 12 ? 10.5 : 13,
+                          fontWeight: FontWeight.w700,
+                          color: _ink)),
                 ),
-              ),
-            );
-          })
+              ))
           .toList(),
       child: Container(
         height: 40,
-        constraints: const BoxConstraints(maxWidth: 120),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: aktif ? const Color(0xFFC9D3F5) : Colors.white,
@@ -245,18 +226,9 @@ class _BarangPageState extends State<BarangPage> {
           children: [
             const Icon(Icons.filter_alt_outlined, size: 17, color: _ink),
             const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                _tipe ?? 'Filter',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Text(_tipe ?? 'Filter',
                 style: GoogleFonts.sourceSans3(
-                  fontSize: (_tipe?.length ?? 0) > 12 ? 11 : 13,
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
-                ),
-              ),
-            ),
+                    fontSize: 13, fontWeight: FontWeight.w700, color: _ink)),
           ],
         ),
       ),
@@ -295,7 +267,7 @@ class _BarangPageState extends State<BarangPage> {
         borderRadius: BorderRadius.circular(8),
         onTap: () => showDetailBarang(context, item),
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Colors.grey.shade300),
@@ -303,14 +275,14 @@ class _BarangPageState extends State<BarangPage> {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(8),
                 child: FotoBarang(item.gambar,
-                    width: 62,
-                    height: 62,
+                    width: 68,
+                    height: 68,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                        width: 62,
-                        height: 62,
+                    errorBuilder: (_, _, _) => Container(
+                        width: 68,
+                        height: 68,
                         color: Colors.grey.shade300,
                         child: const Icon(Icons.image_outlined))),
               ),
