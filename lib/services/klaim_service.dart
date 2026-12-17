@@ -17,6 +17,8 @@ class KlaimSaya {
   final DateTime? kapan;
   final DateTime? dibuat;
   final List<String> bukti;
+  final String infoPengambilan;
+  final String alasanPenolakan;
   const KlaimSaya({
     required this.id,
     required this.barangId,
@@ -28,11 +30,15 @@ class KlaimSaya {
     required this.kapan,
     required this.dibuat,
     required this.bukti,
+    this.infoPengambilan = '',
+    this.alasanPenolakan = '',
   });
 }
 
 class KlaimService {
-  final _col = FirebaseFirestore.instance.collection('klaim');
+  final _col = FirebaseFirestore.instance.collection('barang');
+
+  DateTime? _toDate(dynamic v) => v is Timestamp ? v.toDate() : null;
 
   Future<void> ajukan({
     required ItemBarang barang,
@@ -48,34 +54,49 @@ class KlaimService {
       throw Exception('Anda tidak dapat mengklaim laporan Anda sendiri');
     }
 
-    // satu klaim per pengguna untuk satu barang
-    final ref = _col.doc('${barang.id}_${user.uid}');
-    final ada = await ref.get();
-    if (ada.exists) {
-      throw Exception('Anda sudah mengajukan klaim untuk barang ini');
+    final ref = _col.doc(barang.id);
+    final snap = await ref.get();
+    if (!snap.exists) {
+      throw Exception('Data barang tidak ditemukan');
+    }
+    final data = snap.data() ?? {};
+    final pengklaimAda = (data['pengklaimUid'] ?? '').toString().trim();
+    final statusSaatIni = (data['status'] ?? '').toString().trim().toLowerCase();
+    if (pengklaimAda.isNotEmpty && statusSaatIni != 'ditolak') {
+      if (pengklaimAda == user.uid) {
+        throw Exception('Anda sudah mengajukan klaim untuk barang ini');
+      }
+      throw Exception('Barang ini sedang dalam proses klaim pengguna lain');
     }
 
-    final fotoBarang = barang.gambar.startsWith('assets/') ? '' : barang.gambar;
-    final buktiB64 = bukti.map(base64Encode).toList();
-    final total = fotoBarang.length + buktiB64.fold<int>(0, (a, e) => a + e.length);
+    final fotoBarang = (data['fotoBase64'] ?? '').toString();
+    final buktiB64 = bukti.take(3).map(base64Encode).toList();
+    final total =
+        fotoBarang.length + buktiB64.fold<int>(0, (a, e) => a + e.length);
     if (total > 850 * 1024) {
       // batas dokumen Firestore = 1 MB
-      throw Exception('Total ukuran foto terlalu besar, kurangi jumlah foto bukti');
+      throw Exception(
+          'Total ukuran foto terlalu besar, kurangi jumlah foto bukti');
     }
 
-    await ref.set({
-      'barangId': barang.id,
-      'barangNama': barang.nama,
-      'barangFoto': fotoBarang,
-      'pemilikBarangUid': barang.pemilikUid,
-      'pengajuUid': user.uid,
-      'pengajuNama': await AuthService().namaPengguna(),
-      'ciri': ciri,
-      'kapanHilang': Timestamp.fromDate(kapan),
-      'lokasiHilang': lokasi,
-      'buktiBase64': buktiB64,
+    final profil = await AuthService().profilSaatIni();
+    final nama = (profil?['nama'] ?? '').toString().trim();
+    final nim =
+        (profil?['nim'] ?? profil?['nomorInduk'] ?? '').toString().trim();
+
+    await ref.update({
+      'pengklaimUid': user.uid,
+      'pengklaimNama':
+          nama.isEmpty ? await AuthService().namaPengguna() : nama,
+      'pengklaimNim': nim.isEmpty ? '-' : nim,
+      'diklaimPada': FieldValue.serverTimestamp(),
+      'tanggalKehilangan': Timestamp.fromDate(kapan),
+      'lokasiKehilangan': lokasi,
+      'keteranganKlaim': ciri,
+      'buktiFoto': buktiB64,
       'status': 'menunggu',
-      'dibuat': FieldValue.serverTimestamp(),
+      'infoPengambilan': '',
+      'alasanPenolakan': '',
     });
 
     await NotifikasiService.buatUntukSaya(
@@ -88,27 +109,39 @@ class KlaimService {
   /// Klaim yang saya ajukan (untuk tab KLAIM di Riwayat).
   Stream<List<KlaimSaya>> streamSaya() {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    return _col.where('pengajuUid', isEqualTo: uid).snapshots().map((snap) {
+    return _col.where('pengklaimUid', isEqualTo: uid).snapshots().map((snap) {
       final now = DateTime.now();
       final docs = snap.docs.toList()
         ..sort((a, b) {
-          final ta = (a.data()['dibuat'] as Timestamp?)?.toDate() ?? now;
-          final tb = (b.data()['dibuat'] as Timestamp?)?.toDate() ?? now;
+          final ta = _toDate(a.data()['diklaimPada']) ??
+              _toDate(a.data()['dibuat']) ??
+              now;
+          final tb = _toDate(b.data()['diklaimPada']) ??
+              _toDate(b.data()['dibuat']) ??
+              now;
           return tb.compareTo(ta);
         });
       return docs.map((d) {
         final m = d.data();
+        final buktiRaw = m['buktiFoto'] ?? m['buktiBase64'] ?? const [];
         return KlaimSaya(
           id: d.id,
-          barangId: m['barangId'] ?? '',
-          barangNama: m['barangNama'] ?? '-',
-          foto: m['barangFoto'] ?? '',
-          ciri: m['ciri'] ?? '',
-          lokasi: m['lokasiHilang'] ?? '-',
-          status: (m['status'] ?? 'menunggu').toString(),
-          kapan: (m['kapanHilang'] as Timestamp?)?.toDate(),
-          dibuat: (m['dibuat'] as Timestamp?)?.toDate(),
-          bukti: List<String>.from(m['buktiBase64'] ?? const []),
+          barangId: d.id,
+          barangNama: (m['nama'] ?? '-').toString(),
+          foto: (m['fotoBase64'] ?? '').toString(),
+          ciri: (m['keteranganKlaim'] ?? '').toString(),
+          lokasi: (m['lokasiKehilangan'] ?? '-').toString(),
+          status: (m['status'] ?? 'menunggu').toString().toLowerCase(),
+          kapan: _toDate(m['tanggalKehilangan']),
+          dibuat: _toDate(m['diklaimPada']) ?? _toDate(m['dibuat']),
+          bukti: buktiRaw is List
+              ? buktiRaw
+                  .map((e) => e.toString())
+                  .where((e) => e.isNotEmpty)
+                  .toList()
+              : const [],
+          infoPengambilan: (m['infoPengambilan'] ?? '').toString().trim(),
+          alasanPenolakan: (m['alasanPenolakan'] ?? '').toString().trim(),
         );
       }).toList();
     });

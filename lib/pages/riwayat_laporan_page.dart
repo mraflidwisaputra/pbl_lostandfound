@@ -38,7 +38,7 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   late bool _klaim = widget.tabKlaim; // false = LAPORAN, true = KLAIM
   String _query = '';
   String? _filterLaporan; // null = Semua, "belum", "selesai"
-  String? _filterKlaim; // null = Semua, "menunggu", "diproses", "selesai", "dibatalkan"
+  String? _filterKlaim; // null = Semua, "menunggu", "disetujui", "selesai", "ditolak"
 
   @override
   void dispose() {
@@ -68,16 +68,33 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
     return (l.item.jenis == 'Temuan' ? 'Belum Diambil' : 'Belum Ditemukan', _kuning);
   }
 
+  String _statusKlaimNormal(String s) {
+    switch (s.toLowerCase().trim()) {
+      case 'disetujui':
+      case 'diterima':
+      case 'menunggu pengambilan':
+        return 'disetujui';
+      case 'selesai':
+      case 'diambil':
+        return 'selesai';
+      case 'ditolak':
+      case 'dibatalkan':
+        return 'ditolak';
+      default:
+        return 'menunggu';
+    }
+  }
+
   (String, Color) _badgeKlaim(String s) {
-    switch (s) {
-      case 'diproses':
-        return ('Diproses', _biru);
+    switch (_statusKlaimNormal(s)) {
+      case 'disetujui':
+        return ('Menunggu Pengambilan', _biru);
       case 'selesai':
         return ('Selesai', _hijau);
-      case 'dibatalkan':
-        return ('Dibatalkan', _merah);
+      case 'ditolak':
+        return ('Ditolak', _merah);
       default:
-        return ('Menunggu Verif', _kuning);
+        return ('Menunggu Verifikasi', _kuning);
     }
   }
 
@@ -285,9 +302,9 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
     const items = <(String, IconData, String?)>[
       ('Semua', Icons.view_headline, null),
       ('Menunggu\nVerifikasi', Icons.schedule, 'menunggu'),
-      ('Diproses', Icons.mode_comment_outlined, 'diproses'),
+      ('Menunggu\nPengambilan', Icons.inventory_2_outlined, 'disetujui'),
       ('Selesai', Icons.check_circle_outline, 'selesai'),
-      ('Dibatalkan', Icons.stop_circle_outlined, 'dibatalkan'),
+      ('Ditolak', Icons.cancel_outlined, 'ditolak'),
     ];
     return SizedBox(
       height: 34,
@@ -373,7 +390,10 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
         if (snap.hasError) return _error(snap.error);
         if (!snap.hasData) return const Center(child: CircularProgressIndicator());
         final list = snap.data!.where((k) {
-          if (_filterKlaim != null && k.status != _filterKlaim) return false;
+          if (_filterKlaim != null &&
+              _statusKlaimNormal(k.status) != _filterKlaim) {
+            return false;
+          }
           return _cocok([k.barangNama, k.lokasi, k.ciri, _tgl(k.kapan)]);
         }).toList();
         if (list.isEmpty) return _kosong('Belum ada klaim');
@@ -456,7 +476,7 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(right: 84),
+                      padding: const EdgeInsets.only(right: 120),
                       child: Text(nama,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -570,6 +590,20 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
               _baris('Lokasi kehilangan', k.lokasi),
               _baris('Ciri-ciri barang', k.ciri.isEmpty ? '-' : k.ciri),
               _baris('Diajukan pada', _tgl(k.dibuat)),
+              if (k.infoPengambilan.isNotEmpty)
+                _kotakInfo(
+                  'Info Pengambilan',
+                  k.infoPengambilan,
+                  _biru.withValues(alpha: 0.25),
+                  _navy,
+                ),
+              if (k.alasanPenolakan.isNotEmpty)
+                _kotakInfo(
+                  'Alasan Penolakan',
+                  k.alasanPenolakan,
+                  _merah.withValues(alpha: 0.18),
+                  Colors.red.shade800,
+                ),
               if (k.bukti.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text('Bukti kepemilikan',
@@ -616,6 +650,29 @@ class RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                     fontSize: 12, fontWeight: FontWeight.w800, color: _ink)),
             Text(isi,
                 style: GoogleFonts.sourceSans3(fontSize: 14, color: _ink)),
+          ],
+        ),
+      );
+
+  Widget _kotakInfo(String judul, String isi, Color bg, Color border) =>
+      Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: border.withValues(alpha: 0.45)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(judul,
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 12, fontWeight: FontWeight.w800, color: border)),
+            const SizedBox(height: 2),
+            Text(isi,
+                style: GoogleFonts.sourceSans3(fontSize: 13.5, color: _ink)),
           ],
         ),
       );
