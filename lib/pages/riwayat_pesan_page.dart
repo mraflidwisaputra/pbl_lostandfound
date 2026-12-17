@@ -29,14 +29,14 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Image.asset('assets/images/logo.png',
-                    height: 60,
-                    errorBuilder: (_, __, ___) => const SizedBox(height: 60)),
+                      height: 60,
+                      errorBuilder: (_, _, _) => const SizedBox(height: 60)),
                   const Padding(
                     padding: EdgeInsets.only(top: 6),
                     child: NotifBell(),
@@ -44,17 +44,19 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text('Riwayat Pesan',
                     style: GoogleFonts.sourceSans3(
-                        fontSize: 28, fontWeight: FontWeight.w800, color: _ink)),
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: _ink)),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             Expanded(
               child: StreamBuilder<List<RingkasanChat>>(
                 stream: _stream,
@@ -82,9 +84,9 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(44, 0, 44, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                     itemCount: daftar.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (_, i) => _kartu(daftar[i]),
                   );
                 },
@@ -117,48 +119,69 @@ class _RiwayatPesanPageState extends State<RiwayatPesanPage> {
           );
         },
         child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.white.withOpacity(0.3)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [
               const CircleAvatar(
                 radius: 25,
                 backgroundColor: Color(0xFFD9D9D9),
-                child: Icon(Icons.person, size: 38, color: Colors.white),
+                child: Icon(Icons.person, size: 36, color: Colors.white),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(
                           child: Text(c.lawanNama,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.sourceSans3(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
                                   color: Colors.white)),
                         ),
+                        const SizedBox(width: 8),
                         Text(c.status,
                             style: GoogleFonts.sourceSans3(
-                                fontSize: 10, color: Colors.white)),
+                                fontSize: 10.5,
+                                fontWeight: c.belumDibaca
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: c.belumDibaca
+                                    ? Colors.amber.shade200
+                                    : Colors.white.withValues(alpha: 0.85))),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(c.pesanTerakhir,
+                    if (c.barangNama.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Text(c.barangNama,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.sourceSans3(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.8))),
+                    ],
+                    const SizedBox(height: 3),
+                    Text(
+                        c.pesanTerakhir.isEmpty
+                            ? 'Belum ada pesan'
+                            : c.pesanTerakhir,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.sourceSans3(
-                            fontSize: 14,
-                            fontWeight:
-                                c.belumDibaca ? FontWeight.w800 : FontWeight.w400,
+                            fontSize: 13.5,
+                            fontWeight: c.belumDibaca
+                                ? FontWeight.w800
+                                : FontWeight.w400,
                             color: Colors.white)),
                   ],
                 ),

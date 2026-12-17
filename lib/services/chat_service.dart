@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Struktur Firestore:
+/// Struktur Firestore (disinkronkan dengan PesanController Laravel):
 ///  chats/{chatId}
-///    peserta [uidA, uidB], namaPeserta {uid: nama}, barangId, barangNama,
-///    pesanTerakhir, waktuTerakhir, pengirimTerakhir, dibacaPada {uid: waktu}
+///    userIds [uidA, uidB], namaUsers {uid: nama}, barangId, namaBarang,
+///    pesanTerakhir, waktuTerakhir, pengirimTerakhirUid, dibaca {uid: bool}
 ///  chats/{chatId}/pesan/{id}
-///    teks, pengirimUid, waktu
+///    teks, pengirimUid, pengirimNama, waktu, dibaca (bool)
 class PesanChat {
   final String id;
   final String teks;
@@ -22,7 +22,7 @@ class RingkasanChat {
   final String barangId;
   final String barangNama;
   final String pesanTerakhir;
-  final String status; // "Terkirim" / "Dibaca 2 Menit Yang lalu" / "5 Menit Yang lalu"
+  final String status; // "Terkirim" / "Dibaca" / "5 Menit Yang lalu"
   final bool belumDibaca;
   final DateTime? waktu;
   const RingkasanChat({
@@ -40,12 +40,33 @@ class RingkasanChat {
 
 class ChatService {
   final _db = FirebaseFirestore.instance;
-  String get _uid => FirebaseAuth.instance.currentUser!.uid;
+  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
 
   /// Id percakapan tetap untuk pasangan (barang + dua pengguna).
   static String idChat(String barangId, String uidA, String uidB) {
     final u = [uidA, uidB]..sort();
     return '${barangId}_${u[0]}_${u[1]}';
+  }
+
+  /// Jika Admin Laravel sudah lebih dulu membuat chat (ID acak) untuk [barangId],
+  /// pakai ID tersebut agar tidak membuat dua ruang chat terpisah.
+  Future<String> cariAtauBuatIdChat({
+    required String barangId,
+    required String myUid,
+    required String lawanUid,
+  }) async {
+    try {
+      final snap = await _db
+          .collection('chats')
+          .where('userIds', arrayContains: myUid)
+          .get();
+      for (final d in snap.docs) {
+        if ((d.data()['barangId'] ?? '').toString() == barangId) {
+          return d.id;
+        }
+      }
+    } catch (_) {}
+    return idChat(barangId, myUid, lawanUid);
   }
 
   Stream<List<PesanChat>> streamPesan(String chatId) {
@@ -60,7 +81,7 @@ class ChatService {
               final m = d.data();
               return PesanChat(
                 id: d.id,
-                teks: m['teks'] ?? '',
+                teks: (m['teks'] ?? '').toString(),
                 dariSaya: m['pengirimUid'] == uid,
               );
             }).toList());
@@ -76,47 +97,83 @@ class ChatService {
     required String teks,
   }) async {
     final uid = _uid;
+    if (uid.isEmpty) throw Exception('Anda belum login');
     final chatRef = _db.collection('chats').doc(chatId);
     final batch = _db.batch();
-    // dokumen percakapan dibuat saat pesan pertama dikirim
+
+    final peserta = <String>[
+      uid,
+      if (lawanUid.isNotEmpty && lawanUid != uid) lawanUid,
+    ];
+    final namaUsers = <String, String>{
+      uid: namaSaya,
+      if (lawanUid.isNotEmpty && lawanUid != uid) lawanUid: lawanNama,
+    };
+    final dibacaMap = <String, bool>{
+      uid: true,
+      if (lawanUid.isNotEmpty && lawanUid != uid) lawanUid: false,
+    };
+
+    // dokumen percakapan dibuat/diperbarui sesuai skema PesanController Laravel
     batch.set(
         chatRef,
         {
-          'peserta': [uid, lawanUid],
-          'namaPeserta': {uid: namaSaya, lawanUid: lawanNama},
+          'userIds': peserta,
+          'namaUsers': namaUsers,
           'barangId': barangId,
-          'barangNama': barangNama,
+          'namaBarang': barangNama,
           'pesanTerakhir': teks,
           'waktuTerakhir': FieldValue.serverTimestamp(),
-          'pengirimTerakhir': uid,
-          'dibacaPada': {uid: FieldValue.serverTimestamp()},
+          'pengirimTerakhirUid': uid,
+          'dibaca': dibacaMap,
         },
         SetOptions(merge: true));
     batch.set(chatRef.collection('pesan').doc(), {
       'teks': teks,
       'pengirimUid': uid,
+      'pengirimNama': namaSaya,
       'waktu': FieldValue.serverTimestamp(),
+      'dibaca': false,
     });
     await batch.commit();
   }
 
-  /// Tandai percakapan sudah dibaca oleh saya (dipanggil saat chat dibuka).
+  /// Tandai percakapan & pesan masuk sudah dibaca oleh saya.
   Future<void> tandaiDibaca(String chatId) async {
+    final uid = _uid;
+    if (uid.isEmpty) return;
+    final chatRef = _db.collection('chats').doc(chatId);
     try {
-      await _db
-          .collection('chats')
-          .doc(chatId)
-          .update({'dibacaPada.$_uid': FieldValue.serverTimestamp()});
+      await chatRef.update({'dibaca.$uid': true});
     } catch (_) {
       // percakapan belum ada (belum ada pesan) -> abaikan
+      return;
+    }
+    try {
+      final unread = await chatRef
+          .collection('pesan')
+          .where('dibaca', isEqualTo: false)
+          .get();
+      final batch = _db.batch();
+      var ada = false;
+      for (final d in unread.docs) {
+        if ((d.data()['pengirimUid'] ?? '') != uid) {
+          batch.update(d.reference, {'dibaca': true});
+          ada = true;
+        }
+      }
+      if (ada) await batch.commit();
+    } catch (_) {
+      // abaikan jika tidak diizinkan oleh rule
     }
   }
 
   Stream<List<RingkasanChat>> streamDaftar() {
     final uid = _uid;
+    if (uid.isEmpty) return Stream.value(const []);
     return _db
         .collection('chats')
-        .where('peserta', arrayContains: uid)
+        .where('userIds', arrayContains: uid)
         .snapshots()
         .map((snap) {
       final list = snap.docs.map((d) => _ringkas(d, uid)).toList();
@@ -129,34 +186,32 @@ class ChatService {
   RingkasanChat _ringkas(
       QueryDocumentSnapshot<Map<String, dynamic>> d, String uid) {
     final m = d.data();
-    final peserta = List<String>.from(m['peserta'] ?? const []);
+    final peserta = List<String>.from(m['userIds'] ?? const []);
     final lawanUid = peserta.firstWhere((e) => e != uid, orElse: () => '');
-    final nama =
-        ((m['namaPeserta'] as Map?)?[lawanUid] as String?) ?? 'Pengguna';
+    final namaUsers = m['namaUsers'] as Map?;
+    final namaRaw = (namaUsers?[lawanUid] ?? '').toString().trim();
+    final nama = namaRaw.isNotEmpty ? namaRaw : 'Admin';
     final waktu = (m['waktuTerakhir'] as Timestamp?)?.toDate();
-    final dibaca = (m['dibacaPada'] as Map?) ?? const {};
-    final bacaLawan = (dibaca[lawanUid] as Timestamp?)?.toDate();
-    final bacaSaya = (dibaca[uid] as Timestamp?)?.toDate();
-    final dariSaya = m['pengirimTerakhir'] == uid;
+    final dibaca = (m['dibaca'] as Map?) ?? const {};
+    final dariSaya = (m['pengirimTerakhirUid'] ?? '') == uid;
 
     String status;
     var belum = false;
     if (dariSaya) {
-      final terbaca =
-          bacaLawan != null && (waktu == null || !bacaLawan.isBefore(waktu));
-      status = terbaca ? 'Dibaca ${_lalu(bacaLawan)}' : 'Terkirim';
+      final terbacaLawan = lawanUid.isNotEmpty && dibaca[lawanUid] == true;
+      status = terbacaLawan ? 'Dibaca' : 'Terkirim';
     } else {
       status = _lalu(waktu);
-      belum = bacaSaya == null || (waktu != null && bacaSaya.isBefore(waktu));
+      belum = dibaca[uid] != true;
     }
 
     return RingkasanChat(
       chatId: d.id,
       lawanUid: lawanUid,
       lawanNama: nama,
-      barangId: m['barangId'] ?? '',
-      barangNama: m['barangNama'] ?? '',
-      pesanTerakhir: m['pesanTerakhir'] ?? '',
+      barangId: (m['barangId'] ?? '').toString(),
+      barangNama: (m['namaBarang'] ?? '').toString(),
+      pesanTerakhir: (m['pesanTerakhir'] ?? '').toString(),
       status: status,
       belumDibaca: belum,
       waktu: waktu,

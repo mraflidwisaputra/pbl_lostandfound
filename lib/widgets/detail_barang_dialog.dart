@@ -48,27 +48,37 @@ class _DetailBarangDialogState extends State<DetailBarangDialog> {
     final messenger = ScaffoldMessenger.of(context);
     final me = FirebaseAuth.instance.currentUser;
     final peranSaya = await _peranFuture;
+    final lawanUid = item.pemilikUid.isNotEmpty
+        ? item.pemilikUid
+        : (item.dipostingAdmin ? 'admin' : '');
 
     String? masalah;
     if (me == null) {
       masalah = 'Silakan login terlebih dahulu';
-    } else if (item.id.isEmpty || item.pemilikUid.isEmpty) {
+    } else if (item.id.isEmpty || lawanUid.isEmpty) {
       masalah = 'Pemilik laporan ini tidak dapat dihubungi';
-    } else if (item.pemilikUid == me.uid) {
+    } else if (lawanUid == me.uid) {
       masalah = 'Ini adalah laporan Anda sendiri';
     } else if (peranSaya != 'admin' && !item.dipostingAdmin) {
       masalah = 'Sesama civitas tidak dapat chat. Chat hanya untuk laporan Admin';
     }
 
-    nav.pop(); // tutup popup dulu
     if (masalah != null) {
+      nav.pop();
       messenger.showSnackBar(SnackBar(content: Text(masalah)));
       return;
     }
+
+    final chatId = await ChatService().cariAtauBuatIdChat(
+      barangId: item.id,
+      myUid: me!.uid,
+      lawanUid: lawanUid,
+    );
+    nav.pop(); // tutup popup dulu
     nav.push(MaterialPageRoute(
       builder: (_) => ChatPage(
-        chatId: ChatService.idChat(item.id, me!.uid, item.pemilikUid),
-        lawanUid: item.pemilikUid,
+        chatId: chatId,
+        lawanUid: lawanUid,
         lawanNama: item.pemosting,
         barangId: item.id,
         namaBarang: item.nama,

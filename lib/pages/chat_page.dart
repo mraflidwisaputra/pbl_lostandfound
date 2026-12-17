@@ -263,7 +263,7 @@ class _ChatPageState extends State<ChatPage> {
       decoration: BoxDecoration(
         color: const Color(0xFFDCE9F8),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: _navy.withOpacity(0.6)),
+        border: Border.all(color: _navy.withValues(alpha: 0.6)),
       ),
       child: Column(
         children: [
@@ -328,7 +328,7 @@ class _ChatPageState extends State<ChatPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: _navy.withOpacity(0.6)),
+          border: Border.all(color: _navy.withValues(alpha: 0.6)),
         ),
         child: Row(
           children: [
